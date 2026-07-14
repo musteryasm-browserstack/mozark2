@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jira negative-test error-state tree</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500&family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#1b1b19; --panel:#242422; --hdr:#3a3a37; --hdr-b:#4a4a46;
+    --green:#22423a; --green-b:#3d6353; --green-t:#eef5f1; --green-s:#9cc4b4;
+    --red:#4a2222; --red-b:#6d3232; --red-t:#f1d9d9; --red-s:#d69f9f;
+    --ink:#e9e7df; --muted:#a5a39a; --dim:#75736c;
+    --disp:"Fraunces",Georgia,serif; --body:"Inter",system-ui,sans-serif; --mono:"JetBrains Mono",monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5;
+       padding:28px 22px 80px;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1100px;margin:0 auto}
+  h1{font-family:var(--disp);font-weight:500;font-size:26px;letter-spacing:.2px;margin:0 0 4px}
+  .sub{color:var(--muted);font-size:14px;margin:0 0 22px}
+  .toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:22px}
+  #q{flex:1;min-width:200px;background:var(--panel);border:1px solid var(--hdr-b);color:var(--ink);
+     font-family:var(--body);font-size:14px;padding:9px 12px;border-radius:8px}
+  #q::placeholder{color:var(--dim)}
+  button{background:var(--panel);border:1px solid var(--hdr-b);color:var(--muted);font-family:var(--body);
+         font-size:13px;padding:9px 13px;border-radius:8px;cursor:pointer}
+  button:hover{color:var(--ink);border-color:#5c5c57}
+  .stat{color:var(--dim);font-size:13px;white-space:nowrap}
+  .group{margin:0 0 10px}
+  .g-hdr{display:flex;align-items:center;gap:10px;cursor:pointer;padding:8px 4px;user-select:none}
+  .g-hdr .caret{color:var(--dim);font-size:12px;transition:transform .15s;width:12px}
+  .group.closed .caret{transform:rotate(-90deg)}
+  .g-name{font-family:var(--disp);font-weight:500;font-size:17px}
+  .g-count{color:var(--dim);font-size:12px}
+  .g-line{flex:1;height:1px;background:var(--hdr);margin-left:6px}
+  .g-body{display:flex;flex-direction:column;gap:8px;padding:4px 0 8px}
+  .group.closed .g-body{display:none}
+  .ep{background:var(--hdr);border:1px solid var(--hdr-b);border-radius:10px;overflow:hidden}
+  .ep-hdr{display:flex;align-items:center;gap:12px;padding:12px 16px;cursor:pointer;user-select:none}
+  .ep-hdr:hover{background:#42423e}
+  .method{font-family:var(--mono);font-weight:500;font-size:11px;letter-spacing:.5px;padding:3px 8px;
+          border-radius:5px;background:#2f2f2c;color:var(--green-s);min-width:54px;text-align:center}
+  .method.del{color:#d69f9f} .method.put{color:#e0c48a} .method.get{color:#9db8d6}
+  .path{font-family:var(--mono);font-size:13px;color:var(--ink)}
+  .ep-caret{margin-left:auto;color:var(--dim);font-size:12px;transition:transform .15s}
+  .ep.open .ep-caret{transform:rotate(90deg)}
+  .states{display:none;grid-template-columns:1fr 1fr;gap:12px;padding:0 16px 16px}
+  .ep.open .states{display:grid}
+  .card{border-radius:10px;padding:13px 16px}
+  .card.s{background:var(--green);border:1px solid var(--green-b)}
+  .card .t{font-family:var(--disp);font-weight:500;font-size:15px;color:var(--green-t);margin:0 0 3px}
+  .card .d{font-size:12.5px;color:var(--green-s);margin:0;font-family:var(--body)}
+  .card.bug{grid-column:1 / -1;background:var(--red);border:1px solid var(--red-b);text-align:center}
+  .card.bug .t{color:var(--red-t)} .card.bug .d{color:var(--red-s)}
+  .legend{display:flex;gap:20px;flex-wrap:wrap;margin-top:24px;padding-top:16px;border-top:1px solid var(--hdr);
+          color:var(--muted);font-size:13px}
+  .swatch{display:inline-block;width:11px;height:11px;border-radius:3px;vertical-align:-1px;margin-right:6px}
+  .empty{color:var(--dim);padding:30px 4px;font-style:italic}
+  @media(max-width:640px){.states{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Jira negative-test error-state tree</h1>
+  <p class="sub">Pruned to the endpoints that carry real negative-test value — writes and user-controlled input. Low-yield boilerplate (per-endpoint 405/429, redundant read-only GETs and deletes) is folded into shared and net-coverage nodes. Click an endpoint to fan out its states.</p>
+
+  <div class="toolbar">
+    <input id="q" placeholder="Filter endpoints — try 'issue', 'sprint', 'webhook', 'POST'">
+    <button id="expand">Expand all</button>
+    <button id="collapse">Collapse all</button>
+    <span class="stat" id="stat"></span>
+  </div>
+
+  <div id="tree"></div>
+
+  <div class="legend">
+    <span><span class="swatch" style="background:#22423a;border:1px solid #3d6353"></span>expected rejection (state · trigger)</span>
+    <span><span class="swatch" style="background:#4a2222;border:1px solid #6d3232"></span>bug states — flagged, fail the gate</span>
+    <span style="color:var(--dim)">bug row is identical for every endpoint</span>
+  </div>
+</div>
+
+<script>
+const D = {
+  400:['validation','malformed / invalid payload'],
+  401:['authentication','no / malformed token'],
+  403:['authorization','insufficient permission'],
+  404:['not-found','resource does not exist'],
+  405:['method','unsupported HTTP verb'],
+  409:['conflict','invalid state / duplicate'],
+  413:['payload','oversized field or body'],
+  414:['URI too long','oversized URL'],
+  415:['content-type','wrong Content-Type'],
+  429:['rate limit','burst beyond throttle']
+};
+
+const GROUPS = [
+  ['Issues', [
+    ['POST','/rest/api/3/issue', [[400,'missing summary, plain-string ADF'],401,403,[404,'project key does not exist'],[415,'text/plain body'],[413,'oversized field']]],
+    ['GET','/rest/api/3/issue/{key}', [401,403,[404,'issue key not found']]],
+    ['PUT','/rest/api/3/issue/{key}', [400,401,403,404,[409,'stale version / concurrent edit'],413]],
+    ['DELETE','/rest/api/3/issue/{key}', [401,403,404]],
+    ['POST','/rest/api/3/issue/bulk', [400,401,403,404,[413,'over ~50-item cap']]]
+  ]],
+  ['Transitions', [
+    ['POST','/rest/api/3/issue/{key}/transitions', [[400,'missing screen-required fields'],401,403,404,[409,'invalid transition id']]]
+  ]],
+  ['Comments', [
+    ['POST','/rest/api/3/issue/{key}/comment', [[400,'plain-string ADF body'],401,403,404,413]],
+    ['PUT','/rest/api/3/issue/{key}/comment/{id}', [400,401,403,[404,'comment id (IDOR)']]]
+  ]],
+  ['Attachments', [
+    ['POST','/rest/api/3/issue/{key}/attachments', [[400,'missing X-Atlassian-Token header'],401,403,404,[413,'oversized file'],[415,'disallowed MIME type']]],
+    ['DELETE','/rest/api/3/attachment/{id}', [401,403,[404,'attachment IDOR']]]
+  ]],
+  ['Issue links', [
+    ['POST','/rest/api/3/issueLink', [[400,'self-link / circular link'],401,403,404]],
+    ['POST','/rest/api/3/issueLinkType', [400,401,403,[409,'duplicate link-type name']]]
+  ]],
+  ['Worklogs', [
+    ['POST','/rest/api/3/issue/{key}/worklog', [[400,'negative time, bad date'],401,403,404]],
+    ['PUT','/rest/api/3/issue/{key}/worklog/{id}', [400,401,403,[404,'worklog id (IDOR)']]]
+  ]],
+  ['Search', [
+    ['POST','/rest/api/3/search/jql', [[400,'invalid JQL / bad pagination'],401,[413,'oversized JQL'],[414,'URL too long']]]
+  ]],
+  ['Projects', [
+    ['POST','/rest/api/3/project', [[400,'invalid key format'],401,403,[409,'duplicate project key']]],
+    ['GET','/rest/api/3/project/search', [[400,'bad query params'],401]],
+    ['PUT','/rest/api/3/project/{key}', [400,401,403,404]],
+    ['POST','/rest/api/3/component', [400,401,403,404]],
+    ['POST','/rest/api/3/version', [400,401,403,404]]
+  ]],
+  ['Users & groups', [
+    ['GET','/rest/api/3/user', [[400,'missing accountId'],401,403,404]],
+    ['POST','/rest/api/3/user', [400,401,403,[409,'user already exists']]],
+    ['GET','/rest/api/3/users/search', [400,401,403]],
+    ['POST','/rest/api/3/group', [400,401,403,[409,'group already exists']]]
+  ]],
+  ['Permissions', [
+    ['GET','/rest/api/3/mypermissions', [[400,'unknown permission key'],401]],
+    ['POST','/rest/api/3/permissions/check', [400,401,403]]
+  ]],
+  ['Filters & dashboards', [
+    ['POST','/rest/api/3/filter', [[400,'invalid JQL'],401,403]],
+    ['PUT','/rest/api/3/filter/{id}/permission', [[400,'share to invalid group / project'],401,403,404]],
+    ['POST','/rest/api/3/dashboard', [400,401,403]]
+  ]],
+  ['Entity properties', [
+    ['PUT','/rest/api/3/issue/{key}/properties/{propKey}', [[400,'oversized value, invalid key'],401,403,404,[413,'value over size cap']]],
+    ['PUT','/rest/api/3/comment/{id}/properties/{propKey}', [[400,'oversized value, invalid key'],401,403,404,413]],
+    ['PUT','/rest/api/3/issue/{key}/worklog/{id}/properties/{propKey}', [400,401,403,404,413]]
+  ]],
+  ['Votes & watchers', [
+    ['POST','/rest/api/3/issue/{key}/votes', [[400,'voting on own issue'],401,403,404]],
+    ['POST','/rest/api/3/issue/{key}/watchers', [[400,'invalid accountId'],401,[403,'add others without permission'],404]]
+  ]],
+  ['Notifications', [
+    ['POST','/rest/api/3/issue/{key}/notify', [[400,'invalid recipients, HTML-body injection'],401,403,404]]
+  ]],
+  ['Remote links', [
+    ['POST','/rest/api/3/issue/{key}/remotelink', [[400,'SSRF: internal / localhost URL'],401,403,404]]
+  ]],
+  ['Webhooks', [
+    ['POST','/rest/api/3/webhook', [[400,'SSRF: localhost / internal URL'],401,403,413]],
+    ['DELETE','/rest/api/3/webhook', [400,401,403]]
+  ]],
+  ['Agile (Software)', [
+    ['POST','/rest/agile/1.0/board', [400,401,403]],
+    ['POST','/rest/agile/1.0/sprint', [400,401,403]],
+    ['POST','/rest/agile/1.0/sprint/{id}', [400,401,403,404,[409,'sprint already closed']]],
+    ['POST','/rest/agile/1.0/sprint/{id}/issue', [400,401,403,404]]
+  ]],
+  ['Project structure', [
+    ['PUT','/rest/api/3/version/{id}/move', [400,401,403,404]],
+    ['POST','/rest/api/3/version/{id}/mergeto/{moveTo}', [[400,'merge into self'],401,403,404,[409,'version conflict']]]
+  ]],
+  ['Shared platform behaviour', [
+    ['ANY','405 method + 429 rate-limit &mdash; tested once, not per endpoint', [[405,'unsupported verb on any path'],[429,'burst beyond throttle, assert Retry-After']]]
+  ]],
+  ['Config &amp; schemes (net coverage only)', [
+    ['NET','workflow · permission · notification · security · field-config · screens · enumerations · instance &hellip;', [[400,'schema-validation net only &mdash; no hand-authored semantic cases'],401,403]]
+  ]]
+];
+
+const tree = document.getElementById('tree');
+let epCount = 0, stateCount = 0;
+
+function stateCard(entry){
+  const code = Array.isArray(entry) ? entry[0] : entry;
+  const trig = Array.isArray(entry) ? entry[1] : D[code][1];
+  const name = D[code][0];
+  const el = document.createElement('div');
+  el.className = 'card s';
+  el.innerHTML = `<p class="t">${code} · ${name}</p><p class="d">${trig}</p>`;
+  return el;
+}
+
+GROUPS.forEach(([gname, eps]) => {
+  const g = document.createElement('div');
+  g.className = 'group';
+  const hdr = document.createElement('div');
+  hdr.className = 'g-hdr';
+  hdr.innerHTML = `<span class="caret">&#9660;</span><span class="g-name">${gname}</span><span class="g-count">${eps.length}</span><span class="g-line"></span>`;
+  hdr.onclick = () => g.classList.toggle('closed');
+  const body = document.createElement('div');
+  body.className = 'g-body';
+
+  eps.forEach(([m, p, states]) => {
+    epCount++; stateCount += states.length;
+    const ep = document.createElement('div');
+    ep.className = 'ep';
+    ep.dataset.search = (m + ' ' + p).toLowerCase();
+    const eh = document.createElement('div');
+    eh.className = 'ep-hdr';
+    eh.innerHTML = `<span class="method ${m.toLowerCase()}">${m}</span><span class="path">${p}</span><span class="ep-caret">&#9656;</span>`;
+    eh.onclick = () => ep.classList.toggle('open');
+    const st = document.createElement('div');
+    st.className = 'states';
+    states.forEach(s => st.appendChild(stateCard(s)));
+    const bug = document.createElement('div');
+    bug.className = 'card bug';
+    bug.innerHTML = `<p class="t">Bug states</p><p class="d">500 server error · 2xx accepted-invalid &rarr; fails the gate</p>`;
+    st.appendChild(bug);
+    ep.appendChild(eh); ep.appendChild(st);
+    body.appendChild(ep);
+  });
+
+  g.appendChild(hdr); g.appendChild(body);
+  tree.appendChild(g);
+});
+
+document.getElementById('stat').textContent = `${epCount} endpoints · ${GROUPS.length} groups · ${stateCount} state cases`;
+
+document.getElementById('expand').onclick = () => {
+  document.querySelectorAll('.group').forEach(g => g.classList.remove('closed'));
+  document.querySelectorAll('.ep').forEach(e => e.classList.add('open'));
+};
+document.getElementById('collapse').onclick = () => {
+  document.querySelectorAll('.ep').forEach(e => e.classList.remove('open'));
+};
+
+const q = document.getElementById('q');
+q.oninput = () => {
+  const term = q.value.trim().toLowerCase();
+  document.querySelectorAll('.group').forEach(g => {
+    let shown = 0;
+    g.querySelectorAll('.ep').forEach(ep => {
+      const hit = !term || ep.dataset.search.includes(term);
+      ep.style.display = hit ? '' : 'none';
+      if (hit) shown++;
+    });
+    g.style.display = shown ? '' : 'none';
+    if (term) g.classList.remove('closed');
+  });
+};
+</script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+{
+  "name": "jira-negative-automation",
+  "version": "0.1.0",
+  "description": "Jira Cloud REST API negative-testing automation (Pactum + Cucumber). Data-driven catalog + generic engine + anomaly classifier.",
+  "main": "index.js",
+  "scripts": {
+    "generate": "node catalog/generator.js",
+    "test": "cucumber-js",
+    "test:real": "cucumber-js --tags 'not @deferred'",
+    "test:issues": "cucumber-js --tags @issues",
+    "dry": "cucumber-js --dry-run",
+    "selftest:classifier": "node support/classifier.selftest.js",
+    "baseline:save": "node scripts/save-baseline.js",
+    "creds:encrypt": "node scripts/encrypt-creds.js",
+    "creds:decrypt": "node scripts/decrypt-creds.js",
+    "report": "node -e \"const p=require('path').resolve('reports/cucumber-report.html'),c=process.platform==='darwin'?'open':process.platform==='win32'?'start':'xdg-open';require('child_process').spawn(c,[p],{shell:true,stdio:'ignore',detached:true}).unref()\""
+  },
+  "keywords": ["jira", "api", "negative-testing", "pactum", "cucumber", "bdd"],
+  "license": "UNLICENSED",
+  "private": true,
+  "dependencies": {
+    "@cucumber/cucumber": "^11.2.0",
+    "dotenv": "^16.4.7",
+    "pactum": "^3.7.6"
+  }
+}

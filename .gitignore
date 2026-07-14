@@ -1,0 +1,10 @@
+node_modules/
+reports/
+.env
+.env.local
+*.log
+.DS_Store
+.claude/
+# Credentials — never commit. secrets.enc.json is decryptable with the public
+# default password "mozark", so treat it as plaintext and keep it out of the repo.
+config/secrets.enc.json
